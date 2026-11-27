@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ML Models - UI Mockup</title>
+<style>
+  :root {
+    --blue: #1e88c7; --blue-dark: #166a9c; --link: #1a8cff;
+    --line: #dcdfe3; --head: #f2f3f5; --text: #333; --muted: #777;
+    --ok: #2e9d4f; --err: #d43f3a; --warn: #e0a100; --note-bg: #fff8d6; --note-line: #ecd57a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 Arial, Helvetica, sans-serif; color: var(--text); background: #fff; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 8px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .crumbs { color: var(--link); }
+  .crumbs b { color: var(--blue-dark); font-weight: normal; }
+  .toggle-notes { font-size: 12px; color: var(--muted); user-select: none; }
+  .wrap { padding: 12px 16px 24px; }
+  .panel { border: 1px solid var(--line); }
+  .panel-head { background: var(--head); padding: 6px 10px; border-bottom: 1px solid var(--line); font-weight: bold; }
+  .panel-body { padding: 10px; }
+  .enable-row { display: inline-flex; align-items: center; gap: 24px; padding: 6px 12px;
+                border: 1px solid var(--line); margin-bottom: 10px; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 1000px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: center; vertical-align: middle; }
+  th { background: var(--head); font-weight: normal; white-space: nowrap; }
+  td.left { text-align: left; }
+  .model-name { font-weight: bold; }
+  .model-file { color: var(--muted); font-size: 12px; }
+  .kind { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); }
+  select, input[type=text], input[type=number] {
+    font: inherit; padding: 4px 6px; border: 1px solid #c9ccd1; border-radius: 3px; background: #fff; }
+  .icon-btn { background: none; border: 0; cursor: pointer; padding: 2px 4px; color: var(--blue); font-size: 18px; line-height: 1; }
+  .icon-btn:hover { color: var(--blue-dark); }
+  .badge { display: inline-block; min-width: 34px; padding: 1px 6px; border-radius: 9px; font-size: 11px;
+           color: #fff; background: var(--ok); margin-left: 2px; vertical-align: middle; }
+  .badge.bad { background: var(--err); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border: 0; background: none;
+          font: inherit; color: var(--text); padding: 2px 4px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #bbb; flex: none; display: inline-block; }
+  .dot.ok { background: var(--ok); } .dot.error { background: var(--err); }
+  .btn { font: inherit; padding: 6px 14px; border: 1px solid #b9bcc1; background: #f7f7f7; border-radius: 3px; cursor: pointer; }
+  .btn:hover { background: #ececec; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { background: var(--blue-dark); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .actions { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+  .actions .spacer { flex: 1; }
+  .empty { color: var(--muted); padding: 18px; }
+  .note { display: none; background: var(--note-bg); border: 1px solid var(--note-line); padding: 6px 8px;
+          margin: 8px 0; font-size: 12px; color: #5c4a00; }
+  body.show-notes .note { display: block; }
+  code { font-family: Consolas, Menlo, monospace; font-size: 12px; }
+  .muted { color: var(--muted); }
+  .err-text { color: var(--err); }
+  .ok-text { color: var(--ok); }
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: flex-start;
+              justify-content: center; padding: 40px 16px; overflow-y: auto; z-index: 10; }
+  .backdrop.open { display: flex; }
+  .modal { background: #fff; width: 100%; max-width: 760px; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; background: var(--head);
+                padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: bold; }
+  .modal-body { padding: 12px; }
+  .modal-foot { padding: 10px 12px; border-top: 1px solid var(--line); display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .form-row { display: grid; grid-template-columns: 170px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .form-row input[type=text], .form-row select { width: 100%; }
+  .drop { border: 2px dashed #b9c7d3; padding: 18px; text-align: center; color: var(--muted); border-radius: 4px; }
+  .summary { border: 1px solid var(--line); margin-top: 10px; }
+  .summary div { padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  .summary div:last-child { border-bottom: 0; }
+  .modal table { min-width: 0; }
+  .tabs { display: flex; gap: 4px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+  .tab { border: 1px solid var(--line); border-bottom: 0; background: var(--head); padding: 5px 10px; cursor: pointer; font: inherit; }
+  .tab.active { background: #fff; position: relative; top: 1px; }
+  pre { margin: 0; padding: 10px; background: #f7f8fa; border: 1px solid var(--line); border-top: 0; overflow: auto;
+        max-height: 320px; font-size: 12px; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 10px; }
+  .meaning { border-left: 3px solid var(--blue); padding: 6px 10px; background: #f4f9fc; margin: 8px 0; }
+  @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } .kv { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="crumbs">&#9635;&nbsp; Home &rarr; Application &rarr; User Module &rarr; <b>ML Models</b></div>
+  <label class="toggle-notes"><input type="checkbox" id="notesToggle"> Show integration notes</label>
+</div>
+
+<div class="wrap">
+  <div class="panel">
+    <div class="panel-head">&#9719; ML Models</div>
+    <div class="panel-body">
+      <div class="enable-row">
+        <label for="moduleEnable">ML Module Enable:</label>
+        <input type="checkbox" id="moduleEnable" checked>
+      </div>
+      <div class="note">
+        Each row is one app running one model, in folder <code>apps/&lt;Sr.No.&gt;/</code>. Saving a row writes its
+        <code>config.json</code> (model_id, algo_name, inputs_model, tag_id). On every interval the RTU writes
+        <code>Input.json</code> (readings only), runs <code>.venv/bin/python ml_app.py apps/&lt;n&gt;/Input.json</code>, then
+        reads <code>Output.json</code> (scores only) and writes them to the Output Tag. Errors are on stderr. See README.md.
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Sr.No.</th><th>Model</th><th>Upload Model</th><th>Mode</th><th>Interval (Min)</th>
+              <th>Enable</th><th>Input Tag</th><th>Output Tag</th><th>Monitor</th><th>Delete</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="addBtn">&#43; Add Model</button>
+        <span class="spacer"></span>
+        <button class="btn" id="saveBtn">Save</button>
+        <button class="btn" id="submitBtn">Submit</button>
+        <button class="btn" id="cancelBtn">Cancel</button>
+      </div>
+      <div id="flash" class="muted" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Upload / add model -->
+<div class="backdrop" id="uploadModal">
+  <div class="modal">
+    <div class="modal-head"><span id="uploadTitle">Add Model</span><button class="icon-btn" data-close>&times;</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label>Model name</label><input type="text" id="upName" placeholder="e.g. ESP fault classifier"></div>
+      <div class="form-row"><label>Model ID</label><input type="text" id="upId" placeholder="OptiML model_id, e.g. 101"></div>
+      <div class="form-row"><label>Model file (.onnx)</label>
+        <div class="drop">
+          <input type="file" id="upFile" accept=".onnx">
+          <div style="margin-top:6px">Converted from scikit-learn, XGBoost or TensorFlow. Max 20 MB.</div>
+        </div>
+      </div>
+      <div class="note">
+        The file is stored as <code>apps/&lt;n&gt;/model_&lt;model_id&gt;.onnx</code>, then the RTU runs
+        <code>ml_app.py --describe</code> on it. Exit code 1 &rarr; reject and show <code>error</code>. Otherwise keep
+        <code>input_count</code> and <code>algo_family</code>, and show <code>score</code>.
+        Mockup: a file name containing "ae" simulates an autoencoder; any other .onnx simulates a classifier.
+      </div>
+      <div id="describeResult"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="upConfirm" disabled>Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Input tags -->
+<div class="backdrop" id="inputModal">
+  <div class="modal">
+    <div class="modal-head"><span id="inputTitle">Input Tags</span><button class="icon-btn" data-close>&times;</button></div>
+    <div class="modal-body">
+      <div id="inputInfo"></div>
+      <div class="note">
+        Row order = <code>inputs_model</code> in <code>config.json</code> and must match the column order the model
+        was trained with. Each run, <code>Input.json</code> holds only <code>{"&lt;wellid&gt;": {"&lt;tag&gt;": [[timestamp_ms, value], ...]}}</code>,
+        the shape of OptiML's data API. Bad-quality readings are left out (or sent as null): that timestamp is skipped.
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>Model input</th><th>RTU tag</th><th>Current value</th><th>Order</th></tr></thead>
+        <tbody id="inputRows"></tbody>
+      </table>
+      <div class="form-row" style="margin-top:12px">
+        <label>Readings per run</label>
+        <select id="windowSel">
+          <option value="0">Latest reading only (1 score per run)</option>
+          <option value="15">Last 15 min</option>
+          <option value="60">Last 60 min</option>
+          <option value="360">Last 6 h (as OptiML predict)</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Well ID</label><input type="text" id="wellSel" placeholder="e.g. 4377"></div>
+      <div id="inputWarn" class="err-text" style="margin-top:8px"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="inputSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Output tag -->
+<div class="backdrop" id="outputModal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head"><span id="outputTitle">Output Tag</span><button class="icon-btn" data-close>&times;</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label>RTU output tag</label><select id="outputSel"></select></div>
+      <div id="outputMeaning" class="meaning"></div>
+      <div class="note">
+        Saved as <code>tag_id</code> in <code>config.json</code>. <code>Output.json</code> holds only
+        <code>{"&lt;wellid&gt;": {"&lt;tag_id&gt;": [[timestamp_ms, score], ...]}}</code> - OptiML's published rows. Write the
+        latest point as the live value, or all points if the tag historian accepts timestamped values.
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="outputSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Monitor -->
+<div class="backdrop" id="monitorModal">
+  <div class="modal">
+    <div class="modal-head"><span id="monitorTitle">Monitor</span><button class="icon-btn" data-close>&times;</button></div>
+    <div class="modal-body">
+      <div id="monitorSummary" class="kv"></div>
+      <div class="note">
+        Status comes from the exit code (0 ok, 1 error), the error text from stderr, the score from
+        <code>Output.json</code>. The Output Tag is only updated on exit code 0.
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="history">Run history</button>
+        <button class="tab" data-tab="config">config.json</button>
+        <button class="tab" data-tab="input">Input.json</button>
+        <button class="tab" data-tab="output">Output.json</button>
+      </div>
+      <div id="tabHistory"></div>
+      <pre id="tabConfig" hidden></pre>
+      <pre id="tabInput" hidden></pre>
+      <pre id="tabOutput" hidden></pre>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="runNow">&#9654; Run now</button>
+      <button class="btn primary" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ----------------------------------------------------------------- sample RTU data
+const INPUT_TAGS = [
+  { tag: "504", name: "Motor current (A)",        value: 58.0 },
+  { tag: "512", name: "Intake pressure (psi)",    value: 1203.0 },
+  { tag: "513", name: "Motor temperature (F)",    value: 236.5 },
+  { tag: "507", name: "Vibration (in/s)",         value: 0.046 },
+  { tag: "505", name: "Discharge pressure (psi)", value: 3150.0 },
+  { tag: "511", name: "Flow rate (bbl/d)",        value: 812.0, quality: "bad" },
+  { tag: "508", name: "Frequency (Hz)",           value: 58.0 },
+  { tag: "509", name: "Voltage (V)",              value: 2290.0 },
+];
+const OUTPUT_TAGS = [
+  { tag: "9999", name: "ML fault probability (%)" }, { tag: "9998", name: "ML pump health score" },
+  { tag: "9997", name: "ML gas lock probability (%)" }, { tag: "9996", name: "ML spare 1" },
+];
+const MEANING = {
+  "classifier": "Score = P(class 1) x 100, from 0 to 100. <b>High = looks like the fault pattern.</b>",
+  "auto-encoder": "Score = (1 - reconstruction error) x 100, from 0 to 100. <b>High = looks like the training data (healthy); low = anomalous.</b>",
+};
+
+const apps = [
+  { modelId: 101, name: "ESP fault classifier", file: "model_101.onnx", producer: "skl2onnx", algo: "random-forest", family: "classifier",
+    inputCount: 4, inputNames: ["X"], mode: "Interval", interval: 5, enabled: true, wellid: "4377", window: 0,
+    inputs: ["504", "512", "513", "507"], tagId: "9999",
+    history: [ run("ok", "10:15:01", 253, 98.33), run("ok", "10:10:01", 248, 12.4), run("ok", "10:05:01", 251, 9.8) ] },
+  { modelId: 102, name: "Pump health (autoencoder)", file: "model_102.onnx", producer: "tf2onnx", algo: "auto-encoder", family: "auto-encoder",
+    inputCount: 4, inputNames: ["input_1"], mode: "Interval", interval: 15, enabled: true, wellid: "4377", window: 15,
+    inputs: ["504", "512", "513", "507"], tagId: "9998",
+    history: [ run("ok", "10:00:02", 254, 49.13) ] },
+  { modelId: 103, name: "Gas lock detector", file: "model_103.onnx", producer: "onnxmltools", algo: "XGBoost", family: "classifier",
+    inputCount: 4, inputNames: ["input"], mode: "Interval", interval: 5, enabled: false, wellid: "4377", window: 0,
+    inputs: ["512", "505", "511", "508"], tagId: "9997",
+    history: [ run("error", "09:40:01", 3, null, "Data is not enough to be processed: no timestamp has a valid reading for every tag in inputs_model.") ] },
+];
+
+function run(status, time, ms, score, error) {
+  return { status, time: "2026-11-25 " + time, duration: ms, score, error: error || null };
+}
+
+// ----------------------------------------------------------------- helpers
+const $ = (id) => document.getElementById(id);
+const tagInfo = (t) => INPUT_TAGS.find((x) => x.tag === t) || OUTPUT_TAGS.find((x) => x.tag === t);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let current = null, draft = null;
+
+function openModal(id) { $(id).classList.add("open"); }
+function closeModals() { document.querySelectorAll(".backdrop").forEach((b) => b.classList.remove("open")); }
+document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeModals));
+document.querySelectorAll(".backdrop").forEach((b) => b.addEventListener("click", (e) => { if (e.target === b) closeModals(); }));
+$("notesToggle").addEventListener("change", (e) => document.body.classList.toggle("show-notes", e.target.checked));
+function flash(msg) { $("flash").textContent = msg; setTimeout(() => { if ($("flash").textContent === msg) $("flash").textContent = ""; }, 4000); }
+
+const inputsComplete = (a) => a.inputs.length === a.inputCount && a.inputs.every(Boolean) && !!a.wellid;
+const ready = (a) => inputsComplete(a) && !!a.tagId;
+const windowLabel = (m) => (+m ? `last ${+m >= 60 ? +m / 60 + " h" : m + " min"}` : "latest reading");
+
+// ----------------------------------------------------------------- table
+function renderRows() {
+  const body = $("rows");
+  if (!apps.length) { body.innerHTML = '<tr><td colspan="10" class="empty">No models yet. Use "Add Model" to upload an ONNX model.</td></tr>'; return; }
+  body.innerHTML = apps.map((a, i) => {
+    const last = a.history[0];
+    const monitor = last
+      ? `<button class="pill" data-act="monitor" data-i="${i}"><span class="dot ${last.status}"></span>${last.status === "ok" ? last.score.toFixed(1) : "Error"} &middot; ${last.time.slice(11, 16)}</button>`
+      : `<button class="pill" data-act="monitor" data-i="${i}"><span class="dot"></span>-</button>`;
+    const out = a.tagId ? `${a.tagId}` : '<span class="err-text">not set</span>';
+    return `<tr>
+      <td>${i + 1}</td>
+      <td class="left"><div class="model-name">${esc(a.name)} <span class="kind">${a.family === "classifier" ? "classifier" : "autoencoder"}</span></div>
+          <div class="model-file">id ${a.modelId} &middot; ${esc(a.file)} &middot; ${esc(a.producer)}</div></td>
+      <td><button class="icon-btn" title="Replace model file" data-act="upload" data-i="${i}">&#10010;</button></td>
+      <td><select data-act="mode" data-i="${i}"><option${a.mode === "Interval" ? " selected" : ""}>Interval</option><option${a.mode === "Manual" ? " selected" : ""}>Manual</option></select></td>
+      <td><select data-act="interval" data-i="${i}" ${a.mode === "Manual" ? "disabled" : ""}>${[1, 5, 15, 30, 60].map((m) => `<option${a.interval === m ? " selected" : ""}>${m}</option>`).join("")}</select></td>
+      <td><input type="checkbox" data-act="enable" data-i="${i}" ${a.enabled ? "checked" : ""} ${ready(a) ? "" : "disabled title='Map the Input and Output Tags first'"}></td>
+      <td><button class="icon-btn" title="Edit input tags" data-act="inputs" data-i="${i}">&#9998;</button><span class="badge ${inputsComplete(a) ? "" : "bad"}">${a.inputs.filter(Boolean).length}/${a.inputCount}</span></td>
+      <td><button class="icon-btn" title="Edit output tag" data-act="outputs" data-i="${i}">&#9998;</button> ${out}</td>
+      <td>${monitor}</td>
+      <td><input type="checkbox" title="Mark for deletion" data-act="delete" data-i="${i}" ${a.markDelete ? "checked" : ""}></td>
+    </tr>`;
+  }).join("");
+}
+$("rows").addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const a = apps[+el.dataset.i];
+  if (el.dataset.act === "inputs") openInputs(a);
+  if (el.dataset.act === "outputs") openOutput(a);
+  if (el.dataset.act === "monitor") openMonitor(a);
+  if (el.dataset.act === "upload") openUpload(a);
+});
+$("rows").addEventListener("change", (e) => {
+  const el = e.target; const a = apps[+el.dataset.i]; if (!a) return;
+  if (el.dataset.act === "mode") { a.mode = el.value; renderRows(); }
+  if (el.dataset.act === "interval") a.interval = +el.value;
+  if (el.dataset.act === "enable") a.enabled = el.checked;
+  if (el.dataset.act === "delete") a.markDelete = el.checked;
+});
+$("saveBtn").addEventListener("click", () => {
+  const removed = apps.filter((a) => a.markDelete).length;
+  for (let i = apps.length - 1; i >= 0; i--) if (apps[i].markDelete) apps.splice(i, 1);
+  renderRows(); flash("Saved" + (removed ? ` - ${removed} model(s) deleted` : "") + ". Changes apply after Submit.");
+});
+$("submitBtn").addEventListener("click", () => flash("Submitted: the RTU scheduler reloads the configuration."));
+$("cancelBtn").addEventListener("click", () => flash("Unsaved changes discarded (mockup)."));
+
+// ----------------------------------------------------------------- upload
+let described = null;
+function openUpload(app) {
+  current = app || null; described = null;
+  $("uploadTitle").textContent = app ? `Replace model - ${app.name}` : "Add Model";
+  $("upName").value = app ? app.name : "";
+  $("upId").value = app ? app.modelId : ""; $("upId").disabled = !!app;
+  $("upFile").value = ""; $("describeResult").innerHTML = ""; $("upConfirm").disabled = true;
+  $("upConfirm").textContent = app ? "Replace" : "Add";
+  openModal("uploadModal");
+}
+$("addBtn").addEventListener("click", () => openUpload(null));
+$("upFile").addEventListener("change", () => {
+  const f = $("upFile").files[0]; described = null; $("upConfirm").disabled = true;
+  if (!f) { $("describeResult").innerHTML = ""; return; }
+  if (!/\.onnx$/i.test(f.name)) { $("describeResult").innerHTML = '<div class="summary"><div class="err-text">Rejected: only .onnx files are accepted.</div></div>'; return; }
+  $("describeResult").innerHTML = '<div class="summary"><div class="muted">Validating with ml_app.py --describe &hellip;</div></div>';
+  setTimeout(() => {
+    const ae = /ae/i.test(f.name);
+    described = ae ? { producer: "tf2onnx", inputCount: 4, inputNames: ["input_1"], family: "auto-encoder", algo: "auto-encoder" }
+                   : { producer: "skl2onnx", inputCount: 4, inputNames: ["X"], family: "classifier", algo: "random-forest" };
+    $("describeResult").innerHTML = `<div class="summary">
+      <div class="ok-text">&#10003; Model is valid</div>
+      <div><b>Type:</b> ${described.family === "classifier" ? "Classifier" : "Autoencoder"} &nbsp; <b>Converted with:</b> ${described.producer}</div>
+      <div><b>Inputs:</b> ${described.inputCount} tags (in training order)</div>
+      <div>${MEANING[described.family]}</div>
+    </div>`;
+    $("upConfirm").disabled = false;
+  }, 700);
+});
+$("upConfirm").addEventListener("click", () => {
+  if (!described) return;
+  if (current) {
+    const sameShape = current.inputCount === described.inputCount;
+    Object.assign(current, described, { name: $("upName").value.trim() || current.name });
+    if (!sameShape) { current.inputs = Array(described.inputCount).fill(""); current.enabled = false; }
+    flash(`Model replaced for "${current.name}".` + (sameShape ? "" : " Input count changed: re-map the Input Tags."));
+  } else {
+    const id = parseInt($("upId").value, 10);
+    if (!id || apps.some((a) => a.modelId === id)) { $("describeResult").insertAdjacentHTML("beforeend", '<div class="summary"><div class="err-text">Enter a model ID that is not already used.</div></div>'); return; }
+    const name = $("upName").value.trim() || `Model ${id}`;
+    apps.push({ modelId: id, name, file: `model_${id}.onnx`, ...described, mode: "Interval", interval: 5, enabled: false,
+                wellid: "", window: 0, inputs: Array(described.inputCount).fill(""), tagId: "", history: [] });
+    flash(`"${name}" added. Map its Input and Output Tags, then enable it.`);
+  }
+  closeModals(); renderRows();
+});
+
+// ----------------------------------------------------------------- input tags
+function openInputs(a) {
+  current = a; draft = a.inputs.slice();
+  while (draft.length < a.inputCount) draft.push("");
+  $("inputTitle").textContent = `Input Tags - ${a.name}`;
+  $("inputInfo").innerHTML = `<p>The model expects <b>${a.inputCount}</b> input tags, in the order it was trained with.</p>`;
+  $("windowSel").value = String(a.window); $("wellSel").value = a.wellid;
+  renderInputRows(); openModal("inputModal");
+}
+function renderInputRows() {
+  const a = current;
+  $("inputRows").innerHTML = draft.map((t, i) => {
+    const info = tagInfo(t);
+    const val = info ? `${info.value}${info.quality === "bad" ? ' <span class="err-text">(bad quality)</span>' : ""}` : '<span class="muted">-</span>';
+    const modelInput = a.inputNames.length === 1 ? `${a.inputNames[0]}[${i}]` : a.inputNames[i] || `#${i + 1}`;
+    return `<tr>
+      <td>${i + 1}</td><td><code>${esc(modelInput)}</code></td>
+      <td><select data-row="${i}"><option value="">- select tag -</option>${INPUT_TAGS.map((x) => `<option value="${x.tag}"${x.tag === t ? " selected" : ""}>${x.tag} - ${esc(x.name)}</option>`).join("")}</select></td>
+      <td>${val}</td>
+      <td><button class="icon-btn" data-up="${i}" title="Move up">&#9650;</button><button class="icon-btn" data-down="${i}" title="Move down">&#9660;</button></td>
+    </tr>`;
+  }).join("");
+  const dupes = draft.filter((t, i) => t && draft.indexOf(t) !== i);
+  const missing = draft.filter((t) => !t).length;
+  $("inputWarn").textContent = [missing ? `${missing} input(s) not mapped.` : "", dupes.length ? `Tag used twice: ${[...new Set(dupes)].join(", ")}.` : ""].join(" ").trim();
+}
+$("inputRows").addEventListener("change", (e) => { if (e.target.dataset.row !== undefined) { draft[+e.target.dataset.row] = e.target.value; renderInputRows(); } });
+$("inputRows").addEventListener("click", (e) => {
+  const up = e.target.dataset.up, down = e.target.dataset.down;
+  const swap = (i, j) => { if (j < 0 || j >= draft.length) return; [draft[i], draft[j]] = [draft[j], draft[i]]; renderInputRows(); };
+  if (up !== undefined) swap(+up, +up - 1);
+  if (down !== undefined) swap(+down, +down + 1);
+});
+$("inputSave").addEventListener("click", () => {
+  current.inputs = draft.slice(); current.window = +$("windowSel").value; current.wellid = $("wellSel").value.trim();
+  if (!ready(current)) current.enabled = false;
+  closeModals(); renderRows(); flash(`Input Tags saved for "${current.name}".`);
+});
+
+// ----------------------------------------------------------------- output tag
+function openOutput(a) {
+  current = a;
+  $("outputTitle").textContent = `Output Tag - ${a.name}`;
+  $("outputSel").innerHTML = '<option value="">- select tag -</option>' + OUTPUT_TAGS.map((x) => `<option value="${x.tag}"${x.tag === a.tagId ? " selected" : ""}>${x.tag} - ${esc(x.name)}</option>`).join("");
+  $("outputMeaning").innerHTML = MEANING[a.family];
+  openModal("outputModal");
+}
+$("outputSave").addEventListener("click", () => {
+  current.tagId = $("outputSel").value;
+  if (!ready(current)) current.enabled = false;
+  closeModals(); renderRows(); flash(`Output Tag saved for "${current.name}".`);
+});
+
+// ----------------------------------------------------------------- monitor + JSON previews
+const T_END = 1783904100000;
+function times(a) { const n = a.window ? Math.min(a.window, 3) : 1; return Array.from({ length: n }, (_, k) => T_END - (n - 1 - k) * 60000); }
+function configJson(a) {
+  return { model_id: a.modelId, algo_name: a.algo, inputs_model: a.inputs, tag_id: +a.tagId || a.tagId };
+}
+function inputJson(a) {
+  const well = {};
+  a.inputs.forEach((t) => { const x = tagInfo(t) || {}; well[t || "?"] = times(a).map((s) => [s, x.quality === "bad" ? null : (x.value ?? null)]); });
+  return { [a.wellid || "?"]: well };
+}
+function outputJson(a, r) {
+  return r.status === "ok" ? { [a.wellid]: { [a.tagId]: [[T_END, r.score]] } } : {};
+}
+function openMonitor(a) {
+  current = a; const last = a.history[0];
+  $("monitorTitle").textContent = `Monitor - ${a.name}`;
+  $("monitorSummary").innerHTML = last ? `
+      <div>Last run</div><div>${last.time} (${last.duration} ms)</div>
+      <div>Status</div><div><span class="dot ${last.status}"></span> ${last.status === "ok" ? '<span class="ok-text">OK</span>' : '<span class="err-text">Error</span>'}</div>
+      ${last.error ? `<div>Error</div><div class="err-text">${esc(last.error)}</div>` : ""}
+      <div>Score</div><div>${last.status === "ok" ? `<b>${last.score.toFixed(2)}</b> &rarr; tag ${a.tagId}` : "-"}</div>
+      <div>Meaning</div><div>${MEANING[a.family]}</div>
+      <div>Schedule</div><div>${a.mode === "Interval" ? `every ${a.interval} min` : "manual"}, ${windowLabel(a.window)}, ${a.enabled ? "enabled" : "disabled"}</div>`
+    : `<div>Last run</div><div class="muted">Never run</div>`;
+  $("tabHistory").innerHTML = a.history.length ? `<table><thead><tr><th>Time</th><th>Status</th><th>Duration</th><th>Score / error</th></tr></thead><tbody>${a.history.map((r) => `<tr><td>${r.time}</td><td><span class="dot ${r.status}"></span> ${r.status}</td><td>${r.duration} ms</td><td class="left">${r.error ? `<span class="err-text">${esc(r.error)}</span>` : r.score.toFixed(2)}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">No runs yet.</p>';
+  $("tabConfig").textContent = JSON.stringify(configJson(a), null, 2);
+  $("tabInput").textContent = JSON.stringify(inputJson(a), null, 2) +
+    (a.window ? `\n\n// the RTU sends the ${windowLabel(a.window)} of readings; 3 shown` : "");
+  $("tabOutput").textContent = last
+    ? JSON.stringify(outputJson(a, last), null, 2) + (last.status === "ok" ? "\n\n// exit code 0" : `\n\n// exit code 1, stderr:\n// [ml_app] error: ${last.error}`)
+    : "No run yet.";
+  showTab("history"); $("runNow").disabled = !ready(a); openModal("monitorModal");
+}
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+  $("tabHistory").hidden = name !== "history"; $("tabConfig").hidden = name !== "config";
+  $("tabInput").hidden = name !== "input"; $("tabOutput").hidden = name !== "output";
+}
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+$("runNow").addEventListener("click", () => {
+  const a = current;
+  const bad = a.inputs.map(tagInfo).filter((x) => x && x.quality === "bad");
+  const t = new Date(); const hh = (n) => String(n).padStart(2, "0");
+  const time = `${hh(t.getHours())}:${hh(t.getMinutes())}:${hh(t.getSeconds())}`;
+  const r = bad.length
+    ? run("error", time, 3, null, "Data is not enough to be processed: no timestamp has a valid reading for every tag in inputs_model.")
+    : run("ok", time, 240 + Math.round(Math.random() * 30), +(Math.random() * 100).toFixed(2));
+  a.history.unshift(r); a.history = a.history.slice(0, 10);
+  renderRows(); openMonitor(a);
+});
+
+renderRows();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Python environment: created on each machine with uv, never committed
+.venv/
+__pycache__/
+*.pyc
+
+# Runtime folders and files created on the RTU
+apps/
+*.log
+.tmp_*.json

@@ -1,0 +1,6 @@
+# Runtime dependencies for ml_app.py. Needs Python 3.11+ and 64-bit OS (x86-64 or aarch64).
+# Create the environment with:  uv venv --python 3.11 .venv
+numpy
+# Pinned: 1.26.0 passed the full test suite on ARM64; 1.32.0 crashed on import there (see README §2).
+# onnxruntime 1.26.0 itself requires Python >= 3.11.
+onnxruntime==1.26.0

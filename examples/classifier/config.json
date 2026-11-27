@@ -1,0 +1,6 @@
+{
+  "model_id": 101,
+  "algo_name": "random-forest",
+  "inputs_model": ["504", "512", "513", "507"],
+  "tag_id": "probabilities"
+}

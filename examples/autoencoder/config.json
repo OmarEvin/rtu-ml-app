@@ -1,0 +1,6 @@
+{
+  "model_id": 102,
+  "algo_name": "auto-encoder",
+  "inputs_model": ["504", "512", "513", "507"],
+  "tag_id": 9998
+}
